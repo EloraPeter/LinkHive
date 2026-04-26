@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  password  String
+  name      String?
+  image     String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+  bioPages  BioPage[]
+  links     Link[]
+
+  @@map("users")
+}
+
+model Link {
+  id             String      @id @default(cuid())
+  originalUrl    String      @map("original_url")
+  slug           String      @unique
+  clicks         Int         @default(0)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  userId         String?     @map("user_id")
+  alertThreshold Int?        @default(100) @map("alert_threshold")
+  lastAlertSent  DateTime?   @map("last_alert_sent")
+  analytics      Analytics[]
+  user           User?       @relation(fields: [userId], references: [id])
+
+  @@map("links")
+}
+
+model BioPage {
+  id        String    @id @default(cuid())
+  username  String    @unique
+  name      String
+  bio       String?
+  image     String?
+  createdAt DateTime  @default(now()) @map("created_at")
+  userId    String?   @map("user_id")
+  links     BioLink[]
+  user      User?     @relation(fields: [userId], references: [id])
+
+  @@map("bio_pages")
+}
+
+model BioLink {
+  id        String   @id @default(cuid())
+  bioPageId String   @map("bio_page_id")
+  title     String
+  url       String
+  clicks    Int      @default(0)
+  createdAt DateTime @default(now()) @map("created_at")
+  bioPage   BioPage  @relation(fields: [bioPageId], references: [id], onDelete: Cascade)
+
+  @@map("bio_links")
+}
+
+model Analytics {
+  id        String   @id @default(cuid())
+  linkId    String   @map("link_id")
+  timestamp DateTime @default(now())
+  userAgent String?  @map("user_agent")
+  device    String?
+  location  String?
+  referrer  String?
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+
+  @@map("analytics")
+}
