@@ -1,4 +1,7 @@
 import { prisma } from '@/lib/prisma'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import { notFound } from 'next/navigation'
 import { Navbar } from '@/components/Navbar'
 import { Footer } from '@/components/Footer'
 import { BarChart3, MousePointer, Smartphone, Monitor, Globe, Clock, TrendingUp } from 'lucide-react'
@@ -9,22 +12,16 @@ interface PageProps {
 }
 
 export default async function AnalyticsPage({ params }: PageProps) {
+  const session = await getServerSession(authOptions)
   const link = await prisma.link.findUnique({
     where: { slug: params.slug },
     include: { analytics: { orderBy: { timestamp: 'desc' } } }
   })
   
-  if (!link) {
-    return (
-      <>
-        <main className="pt-24 pb-20 px-4 min-h-screen">
-          <div className="max-w-4xl mx-auto text-center">
-            <h1 className="text-2xl font-bold">Link not found</h1>
-          </div>
-        </main>
-      </>
-    )
-  }
+  // Analytics contain per-click timestamps and user-agent details. Only the
+  // account that owns the link may view them; hide missing and foreign links
+  // the same way so slugs cannot be used to enumerate accounts.
+  if (!link || !session?.user?.id || link.userId !== session.user.id) notFound()
   
   const deviceStats = {
     mobile: link.analytics.filter(a => a.device === 'mobile').length,
