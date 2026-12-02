@@ -1,17 +1,24 @@
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
 
 export async function GET(
   request: Request,
   { params }: { params: { slug: string } }
 ) {
+  const session = await getServerSession(authOptions)
+  if (!session?.user?.id) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
+  }
+
   const link = await prisma.link.findUnique({
     where: { slug: params.slug },
     include: { analytics: true }
   })
 
-  if (!link) {
-    return NextResponse.json({ error: 'Link not found' }, { status: 404 })
+  if (!link || link.userId !== session.user.id) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 })
   }
 
   // Create CSV
@@ -23,7 +30,8 @@ export async function GET(
     a.referrer || 'direct'
   ])
 
-  const csv = [headers, ...rows].map(row => row.join(',')).join('\n')
+  const escapeCsv = (value: string) => `"${value.replace(/"/g, '""')}"`
+  const csv = [headers, ...rows].map(row => row.map(escapeCsv).join(',')).join('\n')
   
   return new NextResponse(csv, {
     headers: {
