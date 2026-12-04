@@ -21,13 +21,13 @@ This isn't a clone with a different color scheme. It's a deliberate architecture
 
 **Server-side redirects, not client-side routing** — The `/l/[slug]` redirect path resolves on the server before any page paint. This keeps redirect latency minimal and avoids the flash-of-blank-page problem common in client-routed shorteners.
 
-**Stripped-down V1 by design, not by limitation** — No mandatory auth, no bloated theme engine in Phase 1. The architecture deliberately separates *what ships now* from *what's planned* (analytics depth, custom themes, social icons), so the core redirect/bio-page path stays fast and the feature surface grows without touching that core.
+**A lightweight V1** — Short-link creation can be used without an account. An account is required to create and manage an owned bio page; edits and deletes are restricted to its owner. This keeps the share pages public while protecting the controls that change them.
 
 ## Impact
 
-LinkHive is live in production on Vercel, with a working short-link engine, bio-page builder, click analytics, and QR code generation already shipped — not mocked, not in a design file. The schema and API layer are built to take on additional clients' link infrastructure without a rewrite, which is the actual point: this isn't a portfolio toy, it's infrastructure that's ready to be white-labeled or extended for a paying client tomorrow.
+The repository includes registration and password login, server-side short links, owned bio pages, click records, owner-only link analytics, and downloadable QR codes. Runtime availability depends on the deployment's PostgreSQL and environment configuration. The application code identifies PostgreSQL through `DATABASE_URL`; it does not pin or document the production database provider. Treat the Vercel URL below as the hosted demo and verify current availability before relying on it for business use.
 
 ---
 
 **Stack:** Next.js 14 (App Router) · TypeScript · PostgreSQL · Prisma · Tailwind CSS
-**Status:** Live · Actively maintained · Production deployment on Vercel
+**Status:** Hosted prototype · PostgreSQL provider is deployment-configured
