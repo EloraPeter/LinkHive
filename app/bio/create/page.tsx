@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
+import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { Plus, Trash2, Copy, Check, Download } from 'lucide-react'
 import toast from 'react-hot-toast'
 import QRCode from 'qrcode'
@@ -12,6 +14,7 @@ interface BioLink {
 }
 
 export default function CreateBioPage() {
+  const { status } = useSession()
   const [username, setUsername] = useState('')
   const [name, setName] = useState('')
   const [bio, setBio] = useState('')
@@ -28,6 +31,25 @@ export default function CreateBioPage() {
 
   const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ||
     (typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000')
+
+  if (status === 'loading') {
+    return <main className="min-h-screen pt-24 px-4 text-center">Checking your account…</main>
+  }
+
+  if (status === 'unauthenticated') {
+    return (
+      <main className="min-h-screen flex items-center justify-center px-4 pt-24 pb-20">
+        <section className="max-w-md rounded-2xl bg-white p-8 text-center shadow-sm dark:bg-gray-800">
+          <h1 className="text-2xl font-bold mb-3">Sign in to create your page</h1>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">Your account keeps this bio page connected to you so you can edit it later.</p>
+          <div className="flex justify-center gap-3">
+            <Link href="/login" className="rounded-lg bg-purple-600 px-5 py-3 font-semibold text-white">Sign in</Link>
+            <Link href="/register" className="rounded-lg border border-purple-300 px-5 py-3 font-semibold text-purple-700 dark:text-purple-300">Create account</Link>
+          </div>
+        </section>
+      </main>
+    )
+  }
 
   const addLink = () => {
     setLinks([...links, { title: '', url: '' }])
